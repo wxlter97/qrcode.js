@@ -29,9 +29,9 @@ const QRRender = (() => {
     return null;
   }
 
-  function roundRectPath(ctx, x, y, w, h, r) {
+  // Adds a rounded rectangle to the current path.
+  function addRoundRect(ctx, x, y, w, h, r) {
     const rr = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
     ctx.moveTo(x + rr, y);
     ctx.arcTo(x + w, y, x + w, y + h, rr);
     ctx.arcTo(x + w, y + h, x, y + h, rr);
@@ -40,29 +40,28 @@ const QRRender = (() => {
     ctx.closePath();
   }
 
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    addRoundRect(ctx, x, y, w, h, r);
+  }
+
   function drawEye(ctx, px, py, cell, style, color) {
     const outer = 7 * cell;
     const round = style === 'rounded';
     ctx.fillStyle = color;
-    // Outer ring (7x7 with a 5x5 hole).
+    // Outer ring: 7x7 with a 5x5 hole, filled as one shape. The hole is never
+    // painted, so the background stays as it is. Erasing it instead left the gap
+    // transparent, which the PDF export turned into solid black.
+    ctx.beginPath();
     if (round) {
-      roundRectPath(ctx, px, py, outer, outer, cell * 1.6);
-      ctx.fill('evenodd');
+      addRoundRect(ctx, px, py, outer, outer, cell * 1.6);
+      addRoundRect(ctx, px + cell, py + cell, 5 * cell, 5 * cell, cell * 1.1);
     } else {
-      ctx.fillRect(px, py, outer, outer);
+      ctx.rect(px, py, outer, outer);
+      ctx.rect(px + cell, py + cell, 5 * cell, 5 * cell);
     }
-    // Punch the light gap (5x5) — repaint background color there, then
-    // paint the 3x3 core back in fg color.
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-    if (round) {
-      roundRectPath(ctx, px + cell, py + cell, 5 * cell, 5 * cell, cell * 1.1);
-      ctx.fill();
-    } else {
-      ctx.fillRect(px + cell, py + cell, 5 * cell, 5 * cell);
-    }
-    ctx.restore();
-    ctx.fillStyle = color;
+    ctx.fill('evenodd');
+    // The 3x3 core.
     if (round) {
       roundRectPath(ctx, px + 2 * cell, py + 2 * cell, 3 * cell, 3 * cell, cell * 0.9);
       ctx.fill();
