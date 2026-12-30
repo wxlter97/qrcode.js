@@ -95,10 +95,10 @@ const QRRender = (() => {
     const sizePx = opts.sizePx || 512;
     const dpr = window.devicePixelRatio || 1;
 
+    // Only the resolution is set here. The size on screen belongs to the CSS of the
+    // preview: with the export size as an inline style, the frame cropped the code.
     canvas.width = sizePx * dpr;
     canvas.height = sizePx * dpr;
-    canvas.style.width = sizePx + 'px';
-    canvas.style.height = sizePx + 'px';
 
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
